@@ -133,7 +133,11 @@ mkdir -p "$(dirname "$THIRD_PARTY_SOURCES_FILE")"
 printf 'Repository\tBranch\tCommit\n' > "$THIRD_PARTY_SOURCES_FILE"
 
 # 修改默认IP & 主机名 & 固件名称 & 编译署名和时间
-sed -i 's/192.168.1.1/192.168.2.1/g' package/base-files/files/bin/config_generate
+sed -i 's/192.168.1.1/10.0.0.1/g' package/base-files/files/bin/config_generate
+grep -qF '10.0.0.1' package/base-files/files/bin/config_generate || {
+  echo "Error: 无法修改默认管理地址" >&2
+  exit 1
+}
 sed -i "s/hostname='.*'/hostname='HOMR'/g" package/base-files/files/bin/config_generate
 grep -qF "hostname='HOMR'" package/base-files/files/bin/config_generate || {
   echo "Error: 无法修改默认主机名" >&2
