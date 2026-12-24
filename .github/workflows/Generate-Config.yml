@@ -11,14 +11,16 @@ on:
         options:
           - configs/JDCloud.config
           - configs/JDCloud.NoWiFi.config
-          - configs/IPQ60XX.config
-          - configs/IPQ807X.config
-          - configs/x86-64.config
       artifact_prefix:
         description: 输出配置文件前缀
         required: false
         type: string
         default: Arthur.Athena
+      testing_kernel:
+        description: 使用 6.18 测试内核（CONFIG_TESTING_KERNEL=y）
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -83,8 +85,12 @@ jobs:
       env:
         CONFIG_FILE: ${{ inputs.config_file }}
         ARTIFACT_PREFIX: ${{ inputs.artifact_prefix }}
+        TESTING_KERNEL: ${{ inputs.testing_kernel }}
       run: |
         cat "$GITHUB_WORKSPACE/$CONFIG_FILE" "$GITHUB_WORKSPACE/$GENERAL_CONFIG_FILE" > "$OPENWRT_PATH/.config"
+        if [ "$TESTING_KERNEL" = "true" ]; then
+          echo 'CONFIG_TESTING_KERNEL=y' >> "$OPENWRT_PATH/.config"
+        fi
         cd "$OPENWRT_PATH"
         make defconfig
         cp .config "$GITHUB_WORKSPACE/$ARTIFACT_PREFIX.config"
@@ -93,8 +99,12 @@ jobs:
     - name: Verify Config(校验关键配置)
       env:
         ARTIFACT_PREFIX: ${{ inputs.artifact_prefix }}
+        TESTING_KERNEL: ${{ inputs.testing_kernel }}
       run: |
         config="$GITHUB_WORKSPACE/$ARTIFACT_PREFIX.config"
+        if [ "$TESTING_KERNEL" = "true" ]; then
+          grep -qx 'CONFIG_TESTING_KERNEL=y' "$config" || { echo "::error::CONFIG_TESTING_KERNEL=y is not set in generated config" >&2; exit 1; }
+        fi
         for sym in \
           CONFIG_PACKAGE_honk \
           CONFIG_PACKAGE_luci-app-honk \
@@ -109,9 +119,18 @@ jobs:
           CONFIG_PACKAGE_luci-app-harbor-file \
           CONFIG_PACKAGE_luci-app-podman \
           CONFIG_PACKAGE_v2ray-geoip \
-          CONFIG_PACKAGE_v2ray-geosite; do
+          CONFIG_PACKAGE_v2ray-geosite \
+          CONFIG_KERNEL_DEBUG_INFO \
+          CONFIG_KERNEL_DEBUG_INFO_BTF \
+          CONFIG_KERNEL_FTRACE \
+          CONFIG_KERNEL_FUNCTION_TRACER \
+          CONFIG_KERNEL_DYNAMIC_FTRACE; do
           grep -qx "${sym}=y" "$config" || { echo "::error::missing ${sym}=y in generated config" >&2; exit 1; }
         done
+        if grep -qx 'CONFIG_KERNEL_DEBUG_INFO_REDUCED=y' "$config"; then
+          echo "::error::CONFIG_KERNEL_DEBUG_INFO_REDUCED must be disabled for BTF" >&2
+          exit 1
+        fi
         if grep -qi 'passwall' "$config"; then
           echo "::error::unexpected passwall option in generated config" >&2
           exit 1

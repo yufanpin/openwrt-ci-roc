@@ -3,26 +3,6 @@ name: Trigger-All-Workflows
 on:
   workflow_dispatch:
     inputs:
-      ipq60xx_libwrt:
-        description: 运行 IPQ60XX-LibWrt
-        required: false
-        type: boolean
-        default: true
-      ipq807x_libwrt:
-        description: 运行 IPQ807X-LibWrt
-        required: false
-        type: boolean
-        default: true
-      jdcloud_immortalwrt:
-        description: 运行 JDCloud-ImmortalWrt
-        required: false
-        type: boolean
-        default: true
-      jdcloud_nowifi_immortalwrt:
-        description: 运行 JDCloud-NoWiFi-ImmortalWrt
-        required: false
-        type: boolean
-        default: true
       jdcloud_6_18_immortalwrt:
         description: 运行 JDCloud-6.18-ImmortalWrt
         required: false
@@ -30,16 +10,6 @@ on:
         default: true
       jdcloud_nowifi_6_18_immortalwrt:
         description: 运行 JDCloud-NoWiFi-6.18-ImmortalWrt
-        required: false
-        type: boolean
-        default: true
-      x86_64_immortalwrt:
-        description: 运行 x86-64-ImmortalWrt
-        required: false
-        type: boolean
-        default: true
-      build_packages:
-        description: 运行 Build-Packages
         required: false
         type: boolean
         default: true
@@ -54,34 +24,6 @@ concurrency:
 
 jobs:
 
-    IPQ60XX-LibWrt:
-      if: ${{ inputs.ipq60xx_libwrt }}
-      uses: ./.github/workflows/IPQ60XX-LibWrt.yml
-      permissions:
-        contents: write
-        actions: write
-
-    IPQ807X-LibWrt:
-      if: ${{ inputs.ipq807x_libwrt }}
-      uses: ./.github/workflows/IPQ807X-LibWrt.yml
-      permissions:
-        contents: write
-        actions: write
-
-    JDCloud-ImmortalWrt:
-      if: ${{ inputs.jdcloud_immortalwrt }}
-      uses: ./.github/workflows/JDCloud-ImmortalWrt.yml
-      permissions:
-        contents: write
-        actions: write
-
-    JDCloud-NoWiFi-ImmortalWrt:
-      if: ${{ inputs.jdcloud_nowifi_immortalwrt }}
-      uses: ./.github/workflows/JDCloud-NoWiFi-ImmortalWrt.yml
-      permissions:
-        contents: write
-        actions: write
-
     JDCloud-6-18-ImmortalWrt:
       if: ${{ inputs.jdcloud_6_18_immortalwrt }}
       uses: ./.github/workflows/JDCloud-6.18-ImmortalWrt.yml
@@ -95,19 +37,3 @@ jobs:
       permissions:
         contents: write
         actions: write
-
-    x86-64-ImmortalWrt:
-      if: ${{ inputs.x86_64_immortalwrt }}
-      uses: ./.github/workflows/x86-64-ImmortalWrt.yml
-      permissions:
-        contents: write
-        actions: write
-
-    Build-Packages:
-      if: ${{ inputs.build_packages }}
-      uses: ./.github/workflows/Build-Packages.yml
-      permissions:
-        contents: write
-        actions: read
-      with:
-        sdk_version: ALL

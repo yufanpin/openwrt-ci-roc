@@ -330,7 +330,7 @@ if package_enabled luci-app-podman; then
 fi
 
 if package_enabled honk luci-app-honk; then
-  clone_repository https://github.com/kenzok8/openwrt-honk.git v2026.12.24 package/openwrt-honk
+  clone_repository https://github.com/kenzok8/openwrt-honk.git v2026.12.24.1 package/openwrt-honk
 fi
 
 if package_enabled luci-app-athena-led luci-i18n-athena-led-zh-cn; then
