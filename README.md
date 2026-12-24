@@ -10,6 +10,7 @@
 ## 项目说明
 - 默认管理地址：**`10.0.0.1`**，默认用户：**`root`**，默认密码：**`none`**，默认主机名：**`HOMR`**
 - 默认 WiFi 名称：**`Superman`**，默认 WiFi 密码：**`@1234567890`**，地区：**`US`**
+- 默认主题：**`Vantage`**（`luci-theme-vantage` + `luci-app-vantage` 仪表盘）
 - [云编译来源](https://github.com/haiibo/OpenWrt) [视频教程](https://www.youtube.com/watch?v=6j4ofS0GT38) [问题合集](https://github.com/LiBwrt/openwrt-6.x/issues)
 
 ## 仓库说明

@@ -144,6 +144,18 @@ grep -qF "hostname='HOMR'" package/base-files/files/bin/config_generate || {
   exit 1
 }
 
+# 默认启用 Vantage 主题（在 luci-base 注册主题之后执行）
+if package_enabled luci-theme-vantage; then
+  mkdir -p package/base-files/files/etc/uci-defaults
+  cat > package/base-files/files/etc/uci-defaults/99-vantage-theme << 'UCI_EOF'
+#!/bin/sh
+uci -q set luci.main.mediaurlbase='/luci-static/vantage'
+uci -q commit luci
+exit 0
+UCI_EOF
+  chmod +x package/base-files/files/etc/uci-defaults/99-vantage-theme
+fi
+
 # 修改默认 WiFi 名称 / 密码 / 加密方式 / 地区
 # 覆盖 wifi-scripts 的 ucode 生成器，以及可能存在的 router-tool 出厂预设。
 WIFI_UC="package/network/config/wifi-scripts/files/lib/wifi/mac80211.uc"
@@ -313,6 +325,12 @@ fi
 if package_enabled luci-app-aurora-config; then
   rm -rf feeds/luci/applications/luci-app-aurora-config
   clone_repository https://github.com/eamonxg/luci-app-aurora-config master feeds/luci/applications/luci-app-aurora-config
+fi
+
+if package_enabled luci-theme-vantage luci-app-vantage; then
+  rm -rf feeds/luci/themes/luci-theme-vantage feeds/luci/applications/luci-app-vantage
+  git_sparse_clone main https://github.com/anothaDev/luci-theme-vantage.git \
+    luci-theme-vantage luci-app-vantage
 fi
 
 if package_enabled luci-app-openlist2 openlist2; then
