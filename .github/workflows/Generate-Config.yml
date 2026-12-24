@@ -1,0 +1,115 @@
+name: Generate-Config
+
+on:
+  workflow_dispatch:
+    inputs:
+      config_file:
+        description: 设备配置文件
+        required: false
+        type: choice
+        default: configs/JDCloud.config
+        options:
+          - configs/JDCloud.config
+          - configs/JDCloud.NoWiFi.config
+          - configs/IPQ60XX.config
+          - configs/IPQ807X.config
+          - configs/x86-64.config
+      artifact_prefix:
+        description: 输出配置文件前缀
+        required: false
+        type: string
+        default: Arthur.Athena
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  OPENWRT_PATH: /mnt/openwrt
+  GENERAL_CONFIG_FILE: configs/General.config
+  DIY_SCRIPT: scripts/Roc-script.sh
+  TZ: Asia/Shanghai
+
+jobs:
+  Generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+    - name: Checkout(检出代码)
+      uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+
+    - name: Clone Source Code(克隆源代码)
+      run: |
+        git clone --depth=1 --no-tags --single-branch \
+          -b openwrt-25.12 https://github.com/laipeng668/immortalwrt.git \
+          "$OPENWRT_PATH"
+
+    - name: Update Feeds(更新feeds)
+      run: |
+        cd "$OPENWRT_PATH"
+        ./scripts/feeds update -a
+
+    - name: Load Custom Configuration(加载自定义配置)
+      env:
+        CONFIG_FILE: ${{ inputs.config_file }}
+      run: |
+        chmod +x "$GITHUB_WORKSPACE/$DIY_SCRIPT"
+        cd "$OPENWRT_PATH"
+        "$GITHUB_WORKSPACE/$DIY_SCRIPT" \
+          "$GITHUB_WORKSPACE/$CONFIG_FILE" \
+          "$GITHUB_WORKSPACE/$GENERAL_CONFIG_FILE"
+
+    - name: Generate Config(生成完整配置文件)
+      env:
+        CONFIG_FILE: ${{ inputs.config_file }}
+        ARTIFACT_PREFIX: ${{ inputs.artifact_prefix }}
+      run: |
+        cat "$GITHUB_WORKSPACE/$CONFIG_FILE" "$GITHUB_WORKSPACE/$GENERAL_CONFIG_FILE" > "$OPENWRT_PATH/.config"
+        cd "$OPENWRT_PATH"
+        make defconfig
+        cp .config "$GITHUB_WORKSPACE/$ARTIFACT_PREFIX.config"
+        cp third-party-sources.txt "$GITHUB_WORKSPACE/$ARTIFACT_PREFIX.third-party-sources.txt"
+
+    - name: Verify Config(校验关键配置)
+      env:
+        ARTIFACT_PREFIX: ${{ inputs.artifact_prefix }}
+      run: |
+        config="$GITHUB_WORKSPACE/$ARTIFACT_PREFIX.config"
+        for sym in \
+          CONFIG_PACKAGE_honk \
+          CONFIG_PACKAGE_luci-app-honk \
+          CONFIG_PACKAGE_luci-theme-vantage \
+          CONFIG_PACKAGE_luci-app-vantage \
+          CONFIG_PACKAGE_luci-compat \
+          CONFIG_PACKAGE_kmod-oaf \
+          CONFIG_PACKAGE_appfilter \
+          CONFIG_PACKAGE_luci-app-oaf \
+          CONFIG_PACKAGE_gecoosac \
+          CONFIG_PACKAGE_luci-app-gecoosac \
+          CONFIG_PACKAGE_luci-app-harbor-file \
+          CONFIG_PACKAGE_luci-app-podman \
+          CONFIG_PACKAGE_v2ray-geoip \
+          CONFIG_PACKAGE_v2ray-geosite; do
+          grep -qx "${sym}=y" "$config" || { echo "::error::missing ${sym}=y in generated config" >&2; exit 1; }
+        done
+        if grep -qi 'passwall' "$config"; then
+          echo "::error::unexpected passwall option in generated config" >&2
+          exit 1
+        fi
+        echo "关键配置校验通过：honk、Vantage、OAF、gecoosac、harbor-file、podman UI 均已启用，无 PassWall 残留"
+
+    - name: Upload Config(上传配置文件)
+      uses: actions/upload-artifact@v4
+      with:
+        name: config-${{ inputs.artifact_prefix }}
+        path: |
+          ${{ inputs.artifact_prefix }}.config
+          ${{ inputs.artifact_prefix }}.third-party-sources.txt
+        if-no-files-found: error
+        retention-days: 30
