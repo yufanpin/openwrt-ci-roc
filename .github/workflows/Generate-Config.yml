@@ -46,9 +46,23 @@ jobs:
 
     - name: Clone Source Code(克隆源代码)
       run: |
-        git clone --depth=1 --no-tags --single-branch \
-          -b openwrt-25.12 https://github.com/laipeng668/immortalwrt.git \
-          "$OPENWRT_PATH"
+        sudo mkdir -p "$OPENWRT_PATH"
+        sudo chown -R "$(id -u):$(id -g)" "$OPENWRT_PATH"
+        for attempt in 1 2 3; do
+          if git clone --depth=1 --no-tags --single-branch \
+            -b openwrt-25.12 https://github.com/laipeng668/immortalwrt.git \
+            "$OPENWRT_PATH"; then
+            break
+          fi
+          if [ "$attempt" -eq 3 ]; then
+            echo "Error: source clone failed after $attempt attempts" >&2
+            exit 1
+          fi
+          sudo rm -rf "$OPENWRT_PATH"
+          sudo mkdir -p "$OPENWRT_PATH"
+          sudo chown -R "$(id -u):$(id -g)" "$OPENWRT_PATH"
+          sleep $((attempt * 5))
+        done
 
     - name: Update Feeds(更新feeds)
       run: |
