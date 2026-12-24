@@ -133,6 +133,12 @@ mkdir -p "$(dirname "$THIRD_PARTY_SOURCES_FILE")"
 printf 'Repository\tBranch\tCommit\n' > "$THIRD_PARTY_SOURCES_FILE"
 
 # 修改默认IP & 主机名 & 固件名称 & 编译署名和时间
+# 6.18 内核：开启 DEBUG_INFO_BTF 会连带启用 PERF_EVENTS，使上游尚未收录的 ARM64_BRBE
+# 成为交互式新符号导致 syncconfig 失败，这里显式关闭（幂等，缺少才追加）。
+KCONFIG_618="target/linux/qualcommax/config-6.18"
+if [ -f "$KCONFIG_618" ] && ! grep -q 'CONFIG_ARM64_BRBE' "$KCONFIG_618" target/linux/generic/config-6.18 2>/dev/null; then
+  echo '# CONFIG_ARM64_BRBE is not set' >> "$KCONFIG_618"
+fi
 sed -i 's/192.168.1.1/10.0.0.1/g' package/base-files/files/bin/config_generate
 grep -qF '10.0.0.1' package/base-files/files/bin/config_generate || {
   echo "Error: 无法修改默认管理地址" >&2
