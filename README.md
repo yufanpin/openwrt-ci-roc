@@ -8,7 +8,8 @@
 - **本固件禁止用于任何商业用途，请务必严格遵守国家互联网使用相关法律规定！**
 
 ## 项目说明
-- 默认管理地址：**`192.168.2.1`**，默认用户：**`root`**，默认密码：**`none`**
+- 默认管理地址：**`192.168.2.1`**，默认用户：**`root`**，默认密码：**`none`**，默认主机名：**`HOMR`**
+- 默认 WiFi 名称：**`Superman`**，默认 WiFi 密码：**`@1234567890`**，地区：**`US`**
 - [云编译来源](https://github.com/haiibo/OpenWrt) [视频教程](https://www.youtube.com/watch?v=6j4ofS0GT38) [问题合集](https://github.com/LiBwrt/openwrt-6.x/issues)
 
 ## 仓库说明
@@ -41,7 +42,7 @@
   - `https://github.com/laipeng668/packages` 的 `frp-binary` 分支：`net/frp`
   - `https://github.com/laipeng668/packages` 的 `nginx` 分支：`net/nginx`
   - `https://github.com/laipeng668/luci` 的 `frp` 分支：`applications/luci-app-frpc`、`applications/luci-app-frps`
-  - `https://github.com/laipeng668/luci-app-gecoosac` 的 `main` 分支：`gecoosac`、`luci-app-gecoosac`
+  - `https://github.com/VIKINGYFY/packages` 的 `main` 分支：`gecoosac`、`luci-app-gecoosac`
   - `https://github.com/gdy666/luci-app-lucky` 的 `main` 分支：`lucky`、`luci-app-lucky`
   - `https://github.com/laipeng668/luci-app-openlist2` 的 `main` 分支：`openlist2`、`luci-app-openlist2`
   - `https://github.com/jerrykuku/luci-theme-argon` 的 `master` 分支：`luci-theme-argon`

@@ -132,9 +132,38 @@ clone_repository() {
 mkdir -p "$(dirname "$THIRD_PARTY_SOURCES_FILE")"
 printf 'Repository\tBranch\tCommit\n' > "$THIRD_PARTY_SOURCES_FILE"
 
-# 修改默认IP & 固件名称 & 编译署名和时间
+# 修改默认IP & 主机名 & 固件名称 & 编译署名和时间
 sed -i 's/192.168.1.1/192.168.2.1/g' package/base-files/files/bin/config_generate
-sed -i "s/hostname='.*'/hostname='Roc'/g" package/base-files/files/bin/config_generate
+sed -i "s/hostname='.*'/hostname='HOMR'/g" package/base-files/files/bin/config_generate
+grep -qF "hostname='HOMR'" package/base-files/files/bin/config_generate || {
+  echo "Error: 无法修改默认主机名" >&2
+  exit 1
+}
+
+# 修改默认 WiFi 名称 / 密码 / 加密方式 / 地区
+# 覆盖 wifi-scripts 的 ucode 生成器，以及可能存在的 router-tool 出厂预设。
+WIFI_UC="package/network/config/wifi-scripts/files/lib/wifi/mac80211.uc"
+ROUTER_TOOL="package/emortal/luci-app-router-tool/root/etc/config/router-tool"
+if [ -f "$WIFI_UC" ]; then
+  sed -i \
+    -e "s#\\.ssid='[^']*'#.ssid='Superman'#g" \
+    -e "s#\\.key='[^']*'#.key='@1234567890'#g" \
+    -e "s#\\.encryption='[^']*'#.encryption='psk2'#g" \
+    -e "s#\\.country='[^']*'#.country='US'#g" \
+    "$WIFI_UC"
+fi
+if [ -f "$ROUTER_TOOL" ]; then
+  sed -i \
+    -e "s/ssid '.*'/ssid 'Superman'/g" \
+    -e "s/key '.*'/key '@1234567890'/g" \
+    -e "s/encryption '.*'/encryption 'psk2'/g" \
+    "$ROUTER_TOOL"
+fi
+if ! { [ -f "$WIFI_UC" ] && grep -qF ".ssid='Superman'" "$WIFI_UC"; } &&
+   ! { [ -f "$ROUTER_TOOL" ] && grep -qF "ssid 'Superman'" "$ROUTER_TOOL"; }; then
+  echo "Error: 找不到可注入 SSID/密码 的位置（mac80211.uc / router-tool 写法变了）" >&2
+  exit 1
+fi
 luci_system_js="feeds/luci/modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/10_system.js"
 firmware_version_anchor="_('Firmware Version'), (L.isObject(boardinfo.release) ? boardinfo.release.description + ' / ' : '') + (luciversion || ''),"
 grep -Fq "$firmware_version_anchor" "$luci_system_js" || { echo "Error: LuCI firmware version anchor was not found in $luci_system_js" >&2; exit 1; }
@@ -295,13 +324,28 @@ if package_enabled luci-app-wechatpush; then
   clone_repository https://github.com/tty228/luci-app-wechatpush master package/luci-app-wechatpush
 fi
 
-if package_enabled luci-app-oaf open-app-filter; then
+if package_enabled luci-app-oaf oaf kmod-oaf appfilter open-app-filter; then
   rm -rf feeds/luci/applications/luci-app-appfilter feeds/packages/net/open-app-filter
-  clone_repository https://github.com/destan19/OpenAppFilter.git master package/OpenAppFilter
+  git_sparse_clone oaf-6.1 https://github.com/destan19/OpenAppFilter.git \
+    luci-app-oaf oaf open-app-filter
 fi
 
 if package_enabled luci-app-gecoosac gecoosac; then
-  clone_repository https://github.com/laipeng668/luci-app-gecoosac main package/luci-app-gecoosac
+  rm -rf feeds/luci/applications/luci-app-gecoosac feeds/packages/net/gecoosac
+  git_sparse_clone main https://github.com/VIKINGYFY/packages.git \
+    gecoosac luci-app-gecoosac
+fi
+
+if package_enabled luci-app-harbor-file; then
+  clone_repository https://github.com/destan19/luci-app-harbor-file.git main package/luci-app-harbor-file
+fi
+
+if package_enabled luci-app-podman; then
+  clone_repository https://github.com/Zerogiven-OpenWRT-Packages/luci-app-podman.git main package/luci-app-podman
+fi
+
+if package_enabled honk luci-app-honk; then
+  clone_repository https://github.com/kenzok8/openwrt-honk.git v2026.12.24 package/openwrt-honk
 fi
 
 if package_enabled luci-app-athena-led luci-i18n-athena-led-zh-cn; then
