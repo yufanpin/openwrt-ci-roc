@@ -122,9 +122,7 @@ jobs:
           CONFIG_PACKAGE_v2ray-geosite \
           CONFIG_KERNEL_DEBUG_INFO \
           CONFIG_KERNEL_DEBUG_INFO_BTF \
-          CONFIG_KERNEL_FTRACE \
-          CONFIG_KERNEL_FUNCTION_TRACER \
-          CONFIG_KERNEL_DYNAMIC_FTRACE; do
+          CONFIG_KERNEL_CGROUP_BPF; do
           grep -qx "${sym}=y" "$config" || { echo "::error::missing ${sym}=y in generated config" >&2; exit 1; }
         done
         if grep -qx 'CONFIG_KERNEL_DEBUG_INFO_REDUCED=y' "$config"; then

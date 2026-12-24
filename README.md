@@ -11,7 +11,7 @@
 - 默认管理地址：**`10.0.0.1`**，默认用户：**`root`**，默认密码：**`none`**，默认主机名：**`HOMR`**
 - 默认 WiFi 名称：**`Superman`**，默认 WiFi 密码：**`@1234567890`**，地区：**`US`**
 - 默认主题：**`Vantage`**（`luci-theme-vantage` + `luci-app-vantage` 仪表盘）
-- 内核：**6.18**（`CONFIG_TESTING_KERNEL=y`），已开启 `CONFIG_KERNEL_DEBUG_INFO_BTF` 与 ftrace，honk eBPF 核心可直接启动
+- 内核：**6.18**（`CONFIG_TESTING_KERNEL=y`），已开启 `CONFIG_KERNEL_DEBUG_INFO_BTF`，honk eBPF 核心可直接启动
 - 透明代理：**`honk`**（`kenzok8/openwrt-honk@v2026.12.24.1`）+ `luci-app-honk` + `v2ray-geoip` / `v2ray-geosite`；另含 `OAF`、`gecoosac`、`harbor-file`、`podman UI` 等
 - [云编译来源](https://github.com/haiibo/OpenWrt) [视频教程](https://www.youtube.com/watch?v=6j4ofS0GT38) [问题合集](https://github.com/LiBwrt/openwrt-6.x/issues)
 
