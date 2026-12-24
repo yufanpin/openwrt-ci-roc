@@ -11,7 +11,7 @@
 - 默认管理地址：**`10.0.0.1`**，默认用户：**`root`**，默认密码：**`none`**，默认主机名：**`HOMR`**
 - 默认 WiFi 名称：**`Superman`**，默认 WiFi 密码：**`@1234567890`**，地区：**`US`**
 - 默认主题：**`Vantage`**（`luci-theme-vantage` + `luci-app-vantage` 仪表盘）
-- 内核：**6.18**（`CONFIG_TESTING_KERNEL=y`），已开启 `CONFIG_KERNEL_DEBUG_INFO_BTF`，honk eBPF 核心可直接启动
+- 内核：**6.18**（`CONFIG_TESTING_KERNEL=y`），内核不内建 BTF，改为注入外部 `vmlinux-btf`（6.18.68）供 honk eBPF 使用
 - 透明代理：**`honk`**（`kenzok8/openwrt-honk@v2026.12.24.1`）+ `luci-app-honk` + `v2ray-geoip` / `v2ray-geosite`；另含 `OAF`、`gecoosac`、`harbor-file`、`podman UI` 等
 - [云编译来源](https://github.com/haiibo/OpenWrt) [视频教程](https://www.youtube.com/watch?v=6j4ofS0GT38) [问题合集](https://github.com/LiBwrt/openwrt-6.x/issues)
 
@@ -32,10 +32,11 @@
 - 每次固件构建都会记录第三方仓库的实际分支和 commit，并在 Release 中附带 `<固件前缀>.third-party-sources.txt` 供核对；该记录文件不会写入固件。
 
 ## honk 内核要求
-- 6.18 内核必须开启 `CONFIG_KERNEL_DEBUG_INFO_BTF=y`，且关闭 `CONFIG_KERNEL_DEBUG_INFO_REDUCED`（见 `configs/General.config`）。
+- JDCloud 机型的内核分区上限为 `KERNEL_SIZE := 6144k`，内建 `CONFIG_KERNEL_DEBUG_INFO_BTF=y` 会把 `uImage.itb` 撑到约 7.6MB 导致打包失败，因此**不内建 BTF**（`# CONFIG_KERNEL_DEBUG_INFO_BTF is not set`）。
+- `scripts/Roc-script.sh` 会下载 `kenzok8/vmlinux-btf` 的 `6.18.68 / aarch64_cortex-a53` 包（SHA-256 校验）并用 `scripts/adumpk.py` 提取 `vmlinux`，注入 rootfs 的 `/usr/lib/debug/boot/vmlinux` 并创建 `vmlinux-6.18.68` 软链；honk 的 `preflight` 与 cilium/ebpf 会自动回退读取。
 - 数据面与依赖由 `honk` 的 DEPENDS 自动带入：`kmod-sched-core`（`NET_CLS_ACT`）、`kmod-sched-bpf`、`kmod-veth`、`kmod-nft-queue`（`NETFILTER_NETLINK_QUEUE`）、`ip-full`、`sqlite3-cli`、`coreutils-stat`、`usign`、`ca-bundle`、`jsonfilter`、`jshn`、`ubus` 以及 `v2ray-geoip/geosite`。
 - 固件启动后可用以下命令确认 BTF 生效：
-  - `ls -l /sys/kernel/btf/vmlinux`
+  - `ls -l /usr/lib/debug/boot/vmlinux`
   - `lsmod | grep -E "sch_ingress|cls_bpf|veth|nft_queue"`
   - `grep " /sys/fs/bpf " /proc/mounts`
 

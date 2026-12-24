@@ -133,8 +133,8 @@ mkdir -p "$(dirname "$THIRD_PARTY_SOURCES_FILE")"
 printf 'Repository\tBranch\tCommit\n' > "$THIRD_PARTY_SOURCES_FILE"
 
 # 修改默认IP & 主机名 & 固件名称 & 编译署名和时间
-# 6.18 内核：开启 DEBUG_INFO_BTF 会连带启用 PERF_EVENTS，使上游尚未收录的 ARM64_BRBE
-# 成为交互式新符号导致 syncconfig 失败，这里显式关闭（幂等，缺少才追加）。
+# 6.18 内核：若 PERF_EVENTS/FTRACE/KPROBES 等被启用，上游尚未收录的 ARM64_BRBE 会变成
+# 交互式新符号导致 syncconfig 失败，这里显式关闭（幂等，缺少才追加）。
 KCONFIG_618="target/linux/qualcommax/config-6.18"
 if [ -f "$KCONFIG_618" ] && ! grep -q 'CONFIG_ARM64_BRBE' "$KCONFIG_618" target/linux/generic/config-6.18 2>/dev/null; then
   echo '# CONFIG_ARM64_BRBE is not set' >> "$KCONFIG_618"
@@ -337,6 +337,38 @@ fi
 
 if package_enabled honk luci-app-honk; then
   clone_repository https://github.com/kenzok8/openwrt-honk.git v2026.12.24.1 package/openwrt-honk
+fi
+
+# 6.18 内核不内建 BTF（内建会让 FIT 内核镜像超过 JDCloud 的 6144k 上限），
+# 改从官方 vmlinux-btf 6.18.68 包中提取 BTF 文件注入 rootfs，honk/ebpf 会自动回退读取。
+if package_enabled honk; then
+  BTF_APK="/tmp/vmlinux-btf-6.18.68-r1-aarch64_cortex-a53.apk"
+  BTF_URL="https://github.com/kenzok8/vmlinux-btf/releases/download/latest/vmlinux-btf-6.18.68-r1-aarch64_cortex-a53.apk"
+  BTF_SHA256="078e6e6ac79089127a665d0ee34662e83209ef04f2a529fd51b3ea609646f589"
+  for attempt in 1 2 3; do
+    if curl -fsSL --retry 2 --retry-delay 3 -o "$BTF_APK" "$BTF_URL"; then
+      break
+    fi
+    if [ "$attempt" -eq 3 ]; then
+      echo "Error: vmlinux-btf 6.18.68 下载失败" >&2
+      exit 1
+    fi
+    sleep $((attempt * 5))
+  done
+  echo "${BTF_SHA256}  ${BTF_APK}" | sha256sum -c -
+  python3 "$WORKSPACE/scripts/adumpk.py" --tar /tmp/vmlinux-btf.tar "$BTF_APK" > /dev/null
+  rm -rf /tmp/vmlinux-btf-root
+  mkdir -p /tmp/vmlinux-btf-root
+  tar -xf /tmp/vmlinux-btf.tar -C /tmp/vmlinux-btf-root
+  btf_dir="package/base-files/files/usr/lib/debug/boot"
+  mkdir -p "$btf_dir"
+  cp -f /tmp/vmlinux-btf-root/usr/lib/debug/boot/vmlinux "$btf_dir/vmlinux"
+  ln -sfn vmlinux "$btf_dir/vmlinux-6.18.68"
+  chmod 0644 "$btf_dir/vmlinux"
+  [ -s "$btf_dir/vmlinux" ] || {
+    echo "Error: vmlinux BTF 注入失败" >&2
+    exit 1
+  }
 fi
 
 if package_enabled luci-app-athena-led luci-i18n-athena-led-zh-cn; then

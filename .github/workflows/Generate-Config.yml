@@ -120,20 +120,23 @@ jobs:
           CONFIG_PACKAGE_luci-app-podman \
           CONFIG_PACKAGE_v2ray-geoip \
           CONFIG_PACKAGE_v2ray-geosite \
-          CONFIG_KERNEL_DEBUG_INFO \
-          CONFIG_KERNEL_DEBUG_INFO_BTF \
           CONFIG_KERNEL_CGROUP_BPF; do
           grep -qx "${sym}=y" "$config" || { echo "::error::missing ${sym}=y in generated config" >&2; exit 1; }
         done
-        if grep -qx 'CONFIG_KERNEL_DEBUG_INFO_REDUCED=y' "$config"; then
-          echo "::error::CONFIG_KERNEL_DEBUG_INFO_REDUCED must be disabled for BTF" >&2
+        if grep -qx 'CONFIG_KERNEL_DEBUG_INFO_BTF=y' "$config"; then
+          echo "::error::kernel BTF must stay disabled on JDCloud (uImage.itb limit 6144k)" >&2
+          exit 1
+        fi
+        btf_dir="$OPENWRT_PATH/package/base-files/files/usr/lib/debug/boot"
+        if [ ! -s "$btf_dir/vmlinux" ] || [ ! -L "$btf_dir/vmlinux-6.18.68" ] || [ "$(wc -c < "$btf_dir/vmlinux")" -lt 1048576 ]; then
+          echo "::error::external vmlinux BTF was not injected into rootfs" >&2
           exit 1
         fi
         if grep -qi 'passwall' "$config"; then
           echo "::error::unexpected passwall option in generated config" >&2
           exit 1
         fi
-        echo "关键配置校验通过：honk、Vantage、OAF、gecoosac、harbor-file、podman UI 均已启用，无 PassWall 残留"
+        echo "关键配置校验通过：honk、Vantage、OAF、gecoosac、harbor-file、podman UI 均已启用，外部 BTF 已注入，无 PassWall 残留"
 
     - name: Upload Config(上传配置文件)
       uses: actions/upload-artifact@v4
