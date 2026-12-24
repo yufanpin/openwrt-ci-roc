@@ -340,3 +340,8 @@ fi
 
 ./scripts/feeds update -i -a
 ./scripts/feeds install -a
+
+# 移除官方 feeds 自带但已弃用的代理插件软链，避免残留进 .config
+rm -f package/feeds/luci/luci-app-passwall \
+      package/feeds/luci/luci-app-passwall2 \
+      package/feeds/luci/luci-app-openclash
