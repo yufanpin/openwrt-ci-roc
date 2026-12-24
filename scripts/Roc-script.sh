@@ -196,15 +196,6 @@ sed -i "s#_('Firmware Version'), (L\.isObject(boardinfo\.release) ? boardinfo\.r
                 }, [ 'Built by Roc $(date "+%Y-%m-%d %H:%M:%S")' ])\n \
             ]),#" "$luci_system_js"
 
-# 调整NSS驱动q6_region内存区域预留大小（ipq6018.dtsi默认预留85MB，ipq6018-512m.dtsi默认预留55MB，带WiFi必须至少预留54MB，以下分别是改成预留16MB、32MB、64MB和96MB）
-# sed -i 's/reg = <0x0 0x4ab00000 0x0 0x[0-9a-f]\+>/reg = <0x0 0x4ab00000 0x0 0x01000000>/' target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-512m.dtsi
-# sed -i 's/reg = <0x0 0x4ab00000 0x0 0x[0-9a-f]\+>/reg = <0x0 0x4ab00000 0x0 0x02000000>/' target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-512m.dtsi
-# sed -i 's/reg = <0x0 0x4ab00000 0x0 0x[0-9a-f]\+>/reg = <0x0 0x4ab00000 0x0 0x04000000>/' target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-512m.dtsi
-# sed -i 's/reg = <0x0 0x4ab00000 0x0 0x[0-9a-f]\+>/reg = <0x0 0x4ab00000 0x0 0x06000000>/' target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6018-512m.dtsi
-
-# 调节IPQ60XX的1.5GHz频率电压(从0.9375V提高到0.95V，过低可能导致不稳定，过高可能增加功耗和发热，具体数值需要根据实际情况调整)
-# sed -i 's/opp-microvolt = <937500>;/opp-microvolt = <950000>;/' target/linux/qualcommax/patches-6.12/0038-v6.16-arm64-dts-qcom-ipq6018-add-1.5GHz-CPU-Frequency.patch
-
 # Git稀疏克隆，只克隆指定目录到本地
 git_sparse_clone() {
   local branch="$1"
@@ -308,25 +299,6 @@ if package_enabled luci-app-wol; then
   mv package/luci-app-wol feeds/luci/applications/luci-app-wol
 fi
 
-# Themes and standalone applications. A config application pulls in its theme as a dependency.
-if package_enabled luci-theme-argon luci-app-argon-config; then
-  rm -rf feeds/luci/themes/luci-theme-argon
-  clone_repository https://github.com/jerrykuku/luci-theme-argon master feeds/luci/themes/luci-theme-argon
-fi
-if package_enabled luci-app-argon-config; then
-  rm -rf feeds/luci/applications/luci-app-argon-config
-  clone_repository https://github.com/jerrykuku/luci-app-argon-config master feeds/luci/applications/luci-app-argon-config
-fi
-
-if package_enabled luci-theme-aurora luci-app-aurora-config; then
-  rm -rf feeds/luci/themes/luci-theme-aurora
-  clone_repository https://github.com/eamonxg/luci-theme-aurora master feeds/luci/themes/luci-theme-aurora
-fi
-if package_enabled luci-app-aurora-config; then
-  rm -rf feeds/luci/applications/luci-app-aurora-config
-  clone_repository https://github.com/eamonxg/luci-app-aurora-config master feeds/luci/applications/luci-app-aurora-config
-fi
-
 if package_enabled luci-theme-vantage luci-app-vantage; then
   rm -rf feeds/luci/themes/luci-theme-vantage feeds/luci/applications/luci-app-vantage
   git_sparse_clone main https://github.com/anothaDev/luci-theme-vantage.git \
@@ -335,15 +307,6 @@ fi
 
 if package_enabled luci-app-openlist2 openlist2; then
   clone_repository https://github.com/laipeng668/luci-app-openlist2 main package/openlist2
-fi
-
-if package_enabled luci-app-lucky lucky; then
-  clone_repository https://github.com/gdy666/luci-app-lucky main package/luci-app-lucky
-fi
-
-if package_enabled luci-app-wechatpush; then
-  rm -rf feeds/luci/applications/luci-app-wechatpush
-  clone_repository https://github.com/tty228/luci-app-wechatpush master package/luci-app-wechatpush
 fi
 
 if package_enabled luci-app-oaf oaf kmod-oaf appfilter open-app-filter; then
@@ -374,32 +337,6 @@ if package_enabled luci-app-athena-led luci-i18n-athena-led-zh-cn; then
   clone_repository https://github.com/NONGFAH/luci-app-athena-led main package/luci-app-athena-led
   chmod +x package/luci-app-athena-led/root/etc/init.d/athena_led package/luci-app-athena-led/root/usr/sbin/athena-led
 fi
-
-### PassWall & OpenClash ###
-
-if package_enabled luci-app-passwall luci-app-passwall2; then
-  # 移除 OpenWrt Feeds 自带的核心库
-  rm -rf feeds/packages/net/{xray-core,v2ray-geodata,sing-box,chinadns-ng,dns2socks,hysteria,ipt2socks,microsocks,naiveproxy,shadowsocks-libev,shadowsocks-rust,shadowsocksr-libev,simple-obfs,tcping,trojan-plus,tuic-client,v2ray-plugin,xray-plugin,geoview,shadow-tls}
-  clone_repository https://github.com/Openwrt-Passwall/openwrt-passwall-packages main package/passwall-packages
-fi
-
-if package_enabled luci-app-passwall; then
-  rm -rf feeds/luci/applications/luci-app-passwall
-  clone_repository https://github.com/Openwrt-Passwall/openwrt-passwall main package/luci-app-passwall
-fi
-
-if package_enabled luci-app-passwall2; then
-  rm -rf feeds/luci/applications/luci-app-passwall2
-  clone_repository https://github.com/Openwrt-Passwall/openwrt-passwall2 main package/luci-app-passwall2
-fi
-
-if package_enabled luci-app-openclash; then
-  rm -rf feeds/luci/applications/luci-app-openclash
-  clone_repository https://github.com/vernesong/OpenClash master package/luci-app-openclash
-fi
-
-# 清理 PassWall 的 chnlist 规则文件
-# echo "baidu.com"  > package/luci-app-passwall/luci-app-passwall/root/usr/share/passwall/rules/chnlist
 
 ./scripts/feeds update -i -a
 ./scripts/feeds install -a

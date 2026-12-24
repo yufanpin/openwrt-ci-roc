@@ -43,8 +43,6 @@ on:
         required: false
         type: boolean
         default: true
-  schedule:
-    - cron: "0 18 * * 5"
 
 permissions:
   contents: read
@@ -57,56 +55,56 @@ concurrency:
 jobs:
 
     IPQ60XX-LibWrt:
-      if: ${{ github.event_name == 'schedule' || inputs.ipq60xx_libwrt }}
+      if: ${{ inputs.ipq60xx_libwrt }}
       uses: ./.github/workflows/IPQ60XX-LibWrt.yml
       permissions:
         contents: write
         actions: write
 
     IPQ807X-LibWrt:
-      if: ${{ github.event_name == 'schedule' || inputs.ipq807x_libwrt }}
+      if: ${{ inputs.ipq807x_libwrt }}
       uses: ./.github/workflows/IPQ807X-LibWrt.yml
       permissions:
         contents: write
         actions: write
 
     JDCloud-ImmortalWrt:
-      if: ${{ github.event_name == 'schedule' || inputs.jdcloud_immortalwrt }}
+      if: ${{ inputs.jdcloud_immortalwrt }}
       uses: ./.github/workflows/JDCloud-ImmortalWrt.yml
       permissions:
         contents: write
         actions: write
 
     JDCloud-NoWiFi-ImmortalWrt:
-      if: ${{ github.event_name == 'schedule' || inputs.jdcloud_nowifi_immortalwrt }}
+      if: ${{ inputs.jdcloud_nowifi_immortalwrt }}
       uses: ./.github/workflows/JDCloud-NoWiFi-ImmortalWrt.yml
       permissions:
         contents: write
         actions: write
 
     JDCloud-6-18-ImmortalWrt:
-      if: ${{ github.event_name == 'schedule' || inputs.jdcloud_6_18_immortalwrt }}
+      if: ${{ inputs.jdcloud_6_18_immortalwrt }}
       uses: ./.github/workflows/JDCloud-6.18-ImmortalWrt.yml
       permissions:
         contents: write
         actions: write
 
     JDCloud-NoWiFi-6-18-ImmortalWrt:
-      if: ${{ github.event_name == 'schedule' || inputs.jdcloud_nowifi_6_18_immortalwrt }}
+      if: ${{ inputs.jdcloud_nowifi_6_18_immortalwrt }}
       uses: ./.github/workflows/JDCloud-NoWiFi-6.18-ImmortalWrt.yml
       permissions:
         contents: write
         actions: write
 
     x86-64-ImmortalWrt:
-      if: ${{ github.event_name == 'schedule' || inputs.x86_64_immortalwrt }}
+      if: ${{ inputs.x86_64_immortalwrt }}
       uses: ./.github/workflows/x86-64-ImmortalWrt.yml
       permissions:
         contents: write
         actions: write
 
     Build-Packages:
-      if: ${{ github.event_name == 'schedule' || inputs.build_packages }}
+      if: ${{ inputs.build_packages }}
       uses: ./.github/workflows/Build-Packages.yml
       permissions:
         contents: write
