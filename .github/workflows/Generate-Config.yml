@@ -98,6 +98,7 @@ jobs:
 
     - name: Verify Config(校验关键配置)
       env:
+        CONFIG_FILE: ${{ inputs.config_file }}
         ARTIFACT_PREFIX: ${{ inputs.artifact_prefix }}
         TESTING_KERNEL: ${{ inputs.testing_kernel }}
       run: |
@@ -123,6 +124,17 @@ jobs:
           CONFIG_KERNEL_CGROUP_BPF; do
           grep -qx "${sym}=y" "$config" || { echo "::error::missing ${sym}=y in generated config" >&2; exit 1; }
         done
+        if [ "$CONFIG_FILE" = "configs/JDCloud.config" ]; then
+          for sym in \
+            CONFIG_PACKAGE_prplmesh \
+            CONFIG_PACKAGE_prplmesh-helper \
+            CONFIG_PACKAGE_wpad-openssl \
+            CONFIG_PRPLMESH_HELPER_AUTO_ADOPT_ON_BOOT; do
+            grep -qx "${sym}=y" "$config" || { echo "::error::missing ${sym}=y in generated config" >&2; exit 1; }
+          done
+          grep -q 'zmesh-prplmesh' "$GITHUB_WORKSPACE/$ARTIFACT_PREFIX.third-party-sources.txt" \
+            || { echo "::error::zmesh-prplmesh revision was not recorded in third-party-sources" >&2; exit 1; }
+        fi
         if grep -qx 'CONFIG_KERNEL_DEBUG_INFO_BTF=y' "$config"; then
           echo "::error::kernel BTF must stay disabled on JDCloud (uImage.itb limit 6144k)" >&2
           exit 1

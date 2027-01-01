@@ -13,6 +13,7 @@
 - 默认主题：**`Vantage`**（`luci-theme-vantage` + `luci-app-vantage` 仪表盘）
 - 内核：**6.18**（`CONFIG_TESTING_KERNEL=y`），内核不内建 BTF，改为注入外部 `vmlinux-btf`（6.18.68）供 honk eBPF 使用
 - 透明代理：**`honk`**（`kenzok8/openwrt-honk@v2026.12.24.1`）+ `luci-app-honk` + `v2ray-geoip` / `v2ray-geosite`；另含 `OAF`、`gecoosac`、`harbor-file`、`podman UI` 等
+- EasyMesh R2（仅 WiFi 版）：**`prplmesh` 6.2.0** + **`prplmesh-helper`**（`fxfall/zmesh-prplmesh@main`，随构建记录实际 commit 到 `third-party-sources.txt`）；无 LuCI，终端用 `prplmesh-ctl`，详见下文
 - [云编译来源](https://github.com/haiibo/OpenWrt) [视频教程](https://www.youtube.com/watch?v=6j4ofS0GT38) [问题合集](https://github.com/LiBwrt/openwrt-6.x/issues)
 
 ## 固件编译
@@ -39,6 +40,15 @@
   - `ls -l /usr/lib/debug/boot/vmlinux`
   - `lsmod | grep -E "sch_ingress|cls_bpf|veth|nft_queue"`
   - `grep " /sys/fs/bpf " /proc/mounts`
+
+## EasyMesh R2（prplMesh，仅 WiFi 版）
+
+- 固件已内置 `prplmesh`（6.2.0，Controller + Agent）与 `prplmesh-helper`；`wpad-openssl` 完整版保证 Multi-AP 与 WPS 配对。`JDCloud.NoWiFi` 配置**不含**该功能。
+- 主路由：`prplmesh-ctl controller <ssid> <key> [psk2|sae|sae-mixed]`（同时启用本机 Agent）。
+- 副路由：重置/刷机后把任意有线口接入上游 EasyMesh 主路由 LAN 口，开机或热插拔检测到 IEEE 1905.1 帧即自动接管为有线 Agent；也可手动 `prplmesh-ctl adopt-wired`。
+- 只想手动控制不被自动接管：`prplmesh-ctl auto-adopt disable`；恢复独立路由：`prplmesh-ctl standalone`。
+- 状态与拓扑：`prplmesh-ctl status`、`prplmesh-ctl auto-adopt status`。
+- 注意：`prplmesh` 走 hostapd/ubus 动态建 VAP，与 NSS Wi-Fi 卸载共存未经上游验证；接口名由 `prplmesh-ctl` 统一映射为 `wlanN`，请勿手工改无线 UCI。
 
 ## 页面预览
 ![Homepage](Homepage.png)

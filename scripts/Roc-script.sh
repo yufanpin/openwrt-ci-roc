@@ -371,6 +371,12 @@ if package_enabled honk; then
   }
 fi
 
+# EasyMesh R2：prplMesh 6.2.0（Controller/Agent）+ 重置盲插自动接管 helper
+# 仅 WiFi 机型启用（NoWiFi 配置不含 prplmesh，不会触发本分支）
+if package_enabled prplmesh prplmesh-helper; then
+  clone_repository https://github.com/fxfall/zmesh-prplmesh.git main package/zmesh-prplmesh
+fi
+
 if package_enabled luci-app-athena-led luci-i18n-athena-led-zh-cn; then
   clone_repository https://github.com/NONGFAH/luci-app-athena-led main package/luci-app-athena-led
   chmod +x package/luci-app-athena-led/root/etc/init.d/athena_led package/luci-app-athena-led/root/usr/sbin/athena-led
