@@ -466,3 +466,5 @@ jobs:
           [ -n "$run_id" ] || continue
           gh run delete --repo "$GITHUB_REPOSITORY" "$run_id" || echo "::warning::Unable to delete workflow run $run_id."
         done < "$run_ids_file"
+
+# workflow indexing nudge
