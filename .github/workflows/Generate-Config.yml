@@ -165,5 +165,3 @@ jobs:
           ${{ inputs.artifact_prefix }}.third-party-sources.txt
         if-no-files-found: error
         retention-days: 30
-
-# workflow indexing nudge
