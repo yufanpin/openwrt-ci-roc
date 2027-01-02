@@ -13,7 +13,7 @@
 - 默认主题：**`Vantage`**（`luci-theme-vantage` + `luci-app-vantage` 仪表盘）
 - 内核：**6.18**（`CONFIG_TESTING_KERNEL=y`），内核不内建 BTF，改为注入外部 `vmlinux-btf`（6.18.68）供 honk eBPF 使用
 - 透明代理：**`honk`**（`kenzok8/openwrt-honk@v2026.12.24.1`）+ `luci-app-honk` + `v2ray-geoip` / `v2ray-geosite`；另含 `OAF`、`gecoosac`、`harbor-file`、`podman UI` 等
-- EasyMesh R2（仅 WiFi 版）：**`prplmesh` 6.2.0** + **`prplmesh-helper`**（`fxfall/zmesh-prplmesh@main`，随构建记录实际 commit 到 `third-party-sources.txt`）；无 LuCI，终端用 `prplmesh-ctl`，详见下文
+- EasyMesh（仅 WiFi 版）：**fxfall zmesh 套件** —— `zmeshd` + `zmesh-ctl`（1.1.0）+ `luci-app-zmesh`（中文 LuCI）+ `zmesh-agent`（2.0.0）+ `zmesh-backhaul`，随构建记录实际 commit 到 `third-party-sources.txt`，详见下文
 - [云编译来源](https://github.com/haiibo/OpenWrt) [视频教程](https://www.youtube.com/watch?v=6j4ofS0GT38) [问题合集](https://github.com/LiBwrt/openwrt-6.x/issues)
 
 ## 固件编译
@@ -41,14 +41,14 @@
   - `lsmod | grep -E "sch_ingress|cls_bpf|veth|nft_queue"`
   - `grep " /sys/fs/bpf " /proc/mounts`
 
-## EasyMesh R2（prplMesh，仅 WiFi 版）
+## EasyMesh（fxfall zmesh，仅 WiFi 版）
 
-- 固件已内置 `prplmesh`（6.2.0，Controller + Agent）与 `prplmesh-helper`；`wpad-openssl` 完整版保证 Multi-AP 与 WPS 配对。`JDCloud.NoWiFi` 配置**不含**该功能。
-- 主路由：`prplmesh-ctl controller <ssid> <key> [psk2|sae|sae-mixed]`（同时启用本机 Agent）。
-- 副路由：重置/刷机后把任意有线口接入上游 EasyMesh 主路由 LAN 口，开机或热插拔检测到 IEEE 1905.1 帧即自动接管为有线 Agent；也可手动 `prplmesh-ctl adopt-wired`。
-- 只想手动控制不被自动接管：`prplmesh-ctl auto-adopt disable`；恢复独立路由：`prplmesh-ctl standalone`。
-- 状态与拓扑：`prplmesh-ctl status`、`prplmesh-ctl auto-adopt status`。
-- 注意：`prplmesh` 走 hostapd/ubus 动态建 VAP，与 NSS Wi-Fi 卸载共存未经上游验证；接口名由 `prplmesh-ctl` 统一映射为 `wlanN`，请勿手工改无线 UCI。
+- 固件内置 fxfall 的 zmesh 套件（`fxfall/zmesh@main`、`fxfall/zmesh-agent@main`）：`zmeshd` + `zmeshd-ir` + `zmesh-ctl`（Controller / 本机 Wi-Fi 自管 / 802.11k/v/r 漫游引擎）、`luci-app-zmesh`（LuCI「网络 → Mesh Network」图形界面，含中文）、`zmesh-agent`（受控节点微代理，ZMesh-Ext v1）、`zmesh-backhaul`（802.11s 回程）。`wpad-openssl` 完整版保证 SAE/4-addr 回程。`JDCloud.NoWiFi` 配置**不含**该功能。
+- 与主路由 ZWRT（`yufanpin/ZWRT-Build` 的 zmesh 2.0 控制器）同源协议；出厂默认 `zmesh.global.enabled=0`（未选角色前不启动），在 LuCI「Wireless & Mesh」页打开 Mesh 开关并选择角色（Controller / Agent Node）即可。
+- 节点接入：`zmesh-agent` 常驻，与 `zmeshd` 主控自动互斥防冲突；节点与主路由同网段时经 ZMesh-Ext v1（OUI `02:5A:4D` / UDP `19051`）发现并入网；也可按节点 WPS/按键打开 120 秒配对窗口，主控端 `zmesh-ctl pair start`。
+- 无线回程：主控侧下发 4-addr 回程/频段配置（`zmesh.global.backhaul_policy`、`backhaul_channel` 等），无需手工改节点无线 UCI。
+- 常用命令（主控）：`zmesh-ctl status`、`zmesh-ctl nodes`、`zmesh-ctl modules`、`zmesh-ctl sync <SSID>`、`zmesh-ctl roam <STA_MAC> <DST_BSSID>`；节点状态 JSON 在 `/tmp/zmesh-agent/status.json`。
+- 对端非 zmesh/标准 EasyMesh 设备时可尝试 `zmesh-ctl adopt <IP> --proto owrt_ubus --user root --pass <pwd>` 零注入纳管；PSK/SAE 等无线参数由主控 `zmesh.global` 统一下发。
 
 ## 页面预览
 ![Homepage](Homepage.png)

@@ -371,10 +371,15 @@ if package_enabled honk; then
   }
 fi
 
-# EasyMesh R2：prplMesh 6.2.0（Controller/Agent）+ 重置盲插自动接管 helper
-# 仅 WiFi 机型启用（NoWiFi 配置不含 prplmesh，不会触发本分支）
-if package_enabled prplmesh prplmesh-helper; then
-  clone_repository https://github.com/fxfall/zmesh-prplmesh.git main package/zmesh-prplmesh
+# EasyMesh（fxfall zmesh 套件，仅 WiFi 机型）：
+#   zmesh        → zmeshd 控制器 / 本机 Wi-Fi 自管 + zmesh-ctl + luci-app-zmesh
+#   zmesh-agent  → 受控节点微代理（ZMesh-Ext v1，支持 4-addr 无线回程）
+#   zmesh-backhaul → 802.11s 回程（随 zmesh 仓库提供）
+# 与主路由 ZWRT（zmesh controller）同源协议，替代早期的 prplMesh 兼容基线。
+# JDCloud.NoWiFi 配置不含这些包，不会触发本分支。
+if package_enabled zmeshd zmesh-agent; then
+  clone_repository https://github.com/fxfall/zmesh.git main package/fxfall-zmesh
+  clone_repository https://github.com/fxfall/zmesh-agent.git main package/fxfall-zmesh-agent
 fi
 
 if package_enabled luci-app-athena-led luci-i18n-athena-led-zh-cn; then
